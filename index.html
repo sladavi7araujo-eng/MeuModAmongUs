@@ -3,51 +3,75 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Meu Servidor Among Us (100 Players)</title>
+    <title>DEUSEFIEL | BR · Servidor de Among Us</title>
     <style>
-        body {
-            background-color: #0d1117;
-            color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
-            text-align: center;
-            padding: 20px;
-        }
-        .card {
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 16px;
-            padding: 30px 20px;
-            max-width: 400px;
-            width: 100%;
-        }
-        h1 { font-size: 22px; margin-bottom: 10px; }
-        p { color: #8b949e; font-size: 15px; margin-bottom: 25px; }
-        .btn {
-            display: block;
-            background: #da3633;
-            color: #ffffff;
-            text-decoration: none;
-            font-weight: bold;
-            padding: 16px;
-            border-radius: 12px;
-            font-size: 16px;
-        }
+        :root { --bg:#0b0e14; --card:#131822; --border:#232b3a; --primary:#e53935; --accent:#38bdf8; --text:#f1f5f9; --muted:#94a3b8; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,sans-serif; line-height:1.5; padding-bottom:40px; }
+        header { background:rgba(19,24,34,0.9); border-bottom:1px solid var(--border); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; backdrop-filter:blur(8px); }
+        .logo { font-weight:800; font-size:18px; }
+        .logo span { color:var(--primary); }
+        .badge { background:rgba(229,57,53,0.15); color:#ff6b6b; border:1px solid rgba(229,57,53,0.3); padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+        .container { max-width:700px; margin:0 auto; padding:24px 16px; }
+        .hero { background:linear-gradient(145deg,#161c28,#0f131c); border:1px solid var(--border); border-radius:20px; padding:28px 20px; text-align:center; margin-bottom:24px; }
+        .hero h1 { font-size:28px; font-weight:800; margin-bottom:8px; }
+        .hero p { color:var(--muted); font-size:15px; margin-bottom:22px; }
+        .btn-group { display:flex; flex-direction:column; gap:10px; max-width:340px; margin:0 auto 20px; }
+        .btn-primary { background:var(--primary); color:#fff; text-decoration:none; font-weight:700; padding:15px 20px; border-radius:12px; font-size:16px; display:block; }
+        .btn-secondary { background:#1e2636; color:var(--text); border:1px solid var(--border); font-weight:600; padding:12px 16px; border-radius:12px; font-size:14px; cursor:pointer; }
+        .steps { text-align:left; background:rgba(0,0,0,0.25); border-radius:12px; padding:14px 16px; font-size:13px; color:var(--muted); }
+        .steps li { margin-bottom:6px; margin-left:16px; }
+        .section-title { font-size:18px; font-weight:700; margin:24px 0 12px; }
+        .grid { display:grid; grid-template-columns:1fr; gap:12px; }
+        @media(min-width:600px){ .grid{ grid-template-columns:1fr 1fr; } }
+        .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; }
+        .card h3 { font-size:16px; margin-bottom:6px; display:flex; justify-content:space-between; }
+        .tag-trip { background:rgba(56,189,248,0.15); color:var(--accent); font-size:11px; padding:2px 8px; border-radius:6px; }
+        .tag-imp { background:rgba(229,57,53,0.15); color:#ff6b6b; font-size:11px; padding:2px 8px; border-radius:6px; }
+        .card p { font-size:13px; color:var(--muted); }
+        .cmd-list { list-style:none; display:flex; flex-direction:column; gap:8px; }
+        .cmd-item { background:var(--card); border:1px solid var(--border); padding:10px 14px; border-radius:10px; font-size:13px; display:flex; justify-content:space-between; }
+        .cmd-code { font-family:monospace; color:var(--accent); font-weight:700; }
+        footer { text-align:center; color:var(--muted); font-size:12px; margin-top:36px; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h1>🚀 Servidor Mod BR</h1>
-        <p>Toque no botão abaixo para abrir o Among Us no seu celular e adicionar o servidor customizado automaticamente.</p>
-        
-        <a class="btn" href="amongus://init?servername=MeuModBR&serverport=20158&serverip=147.185.221.218&usedtls=false">
-            ENTRAR NO SERVIDOR
-        </a>
+<header>
+    <div class="logo">DEUSEFIEL <span>| BR</span></div>
+    <div class="badge">100 Players · PT-BR</div>
+</header>
+<div class="container">
+    <section class="hero">
+        <div style="font-size:13px; color:var(--accent); font-weight:600; margin-bottom:6px;">Servidor Oficial da Comunidade</div>
+        <h1>Jogue no DEUSEFIEL | BR</h1>
+        <p>Salas para até 100 jogadores, estilo clássico e funções exclusivas (Médico &amp; Cronófago) direto no jogo original.</p>
+        <div class="btn-group">
+            <a class="btn-primary" href="amongus://init?servername=DEUSEFIEL%20%7C%20BR&serverport=20158&serverip=147.185.221.218&usedtls=false">JOGAR AGORA</a>
+            <button class="btn-secondary" onclick="navigator.clipboard.writeText(window.location.href);alert('Link copiado!')">📋 Copiar link para convidar</button>
+        </div>
+        <ul class="steps">
+            <li>Toque em <strong>Jogar Agora</strong> para adicionar o servidor ao seu Among Us.</li>
+            <li>No jogo, toque em <strong>Online → Região</strong> e escolha <strong>DEUSEFIEL | BR</strong>.</li>
+            <li>Funciona no <strong>iOS, Android e PC</strong> sem baixar APK ou IPA.</li>
+        </ul>
+    </section>
+    <h2 class="section-title">🎭 Funções da Partida</h2>
+    <div class="grid">
+        <div class="card"><h3>Médico <span class="tag-trip">Tripulante</span></h3><p>Chegue perto de um corpo morto (&lt;25s) para pegá-lo, leve até a MedBay e fique parado 4s para salvar (até 2x).</p></div>
+        <div class="card"><h3>Cronófago <span class="tag-imp">Impostor</span></h3><p>Entre no Vent perto de um tripulante para implantar um relógio de 18s. Se não houver reunião, o alvo morre à distância.</p></div>
     </div>
+    <h2 class="section-title">💬 Comandos do Chat</h2>
+    <ul class="cmd-list">
+        <li class="cmd-item"><span class="cmd-code">/help</span><span>Mostra a mensagem de boas-vindas e ajuda</span></li>
+        <li class="cmd-item"><span class="cmd-code">/myrole</span><span>Mostra sua função secreta</span></li>
+        <li class="cmd-item"><span class="cmd-code">/roles</span><span>Resumo das funções da sala</span></li>
+        <li class="cmd-item"><span class="cmd-code">/players</span><span>Lista os jogadores com seus IDs</span></li>
+        <li class="cmd-item"><span class="cmd-code">/color [cor]</span><span>Troca a cor (ex: /color azul)</span></li>
+        <li class="cmd-item"><span class="cmd-code">/rename [nome]</span><span>Altera o seu nome</span></li>
+        <li class="cmd-item"><span class="cmd-code">/i [msg]</span><span>Chat secreto dos Impostores (após 1ª reunião)</span></li>
+        <li class="cmd-item"><span class="cmd-code">/kick ou /ban</span><span>Expulsa ou bane (Apenas ADM)</span></li>
+    </ul>
+</div>
+<footer>DEUSEFIEL | BR · Servidor da comunidade, não afiliado à Innersloth.</footer>
 </body>
 </html>

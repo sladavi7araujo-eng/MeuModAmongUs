@@ -44,9 +44,9 @@ public class Jogo : IEventListener
     [EventListener]
     public async ValueTask EntrouNaSala(IPlayerSpawnedEvent e)
     {
-        if (e.Game.GameState != GameStates.NotStarted) return;
+        if (e.Game.GameState != GameStates.NotStarted || e.ClientPlayer.Character == null) return;
         await Task.Delay(1200);
-        await EnviarBoasVindas(e.ClientPlayer.Character!);
+        await EnviarBoasVindas(e.ClientPlayer.Character);
     }
 
     private static ValueTask EnviarBoasVindas(IInnerPlayerControl p) => p.SendChatAsync(
@@ -65,24 +65,27 @@ public class Jogo : IEventListener
     [EventListener]
     public async ValueTask Iniciar(IGameStartedEvent e)
     {
-        var s = new Sala(); _salas[e.Game.Code.Code] = s;
-        var ps = e.Game.ClientPlayer.Character!s.Where(p => p.Character != null).Select(p => p.Character!).ToList();
+        var s = new Sala(); _salas.TryAdd(e.Game.Code.Code, s);
+        _salas.AddOrUpdate(e.Game.Code.Code, s, (_, _) => s);
+        var ps = e.Game.Players.Where(p => p.Character != null).Select(p => p.Character!).ToList();
         var imps = ps.Where(p => p.PlayerInfo.IsImpostor).ToList();
         var trips = ps.Where(p => !p.PlayerInfo.IsImpostor).ToList();
         var rng = new Random();
-        var crono = imps.Count > 0 ? imps[rng.Next(imps.Count)] : null;
-        var med = trips.Count > 0 ? trips[rng.Next(trips.Count)] : null;
+        var crono = imps.Count > 0 ? imps.ElementAt(rng.Next(imps.Count)) : null;
+        var med = trips.Count > 0 ? trips.ElementAt(rng.Next(trips.Count)) : null;
         foreach (var p in ps)
         {
-            s.Papeis[p.PlayerId] = p == crono ? "Cronofago" : p == med ? "Medico" : p.PlayerInfo.IsImpostor ? "Impostor" : "Tripulante";
-            await p.SendChatAsync($"[DEUSEFIEL | BR] Sua função: {s.Papeis[p.PlayerId]}");
+            var papel = p == crono ? "Cronofago" : p == med ? "Medico" : p.PlayerInfo.IsImpostor ? "Impostor" : "Tripulante";
+            s.Papeis.AddOrUpdate(p.PlayerId, papel, (_, _) => papel);
+            await p.SendChatAsync($"[DEUSEFIEL | BR] Sua função: {papel}");
         }
     }
 
     [EventListener]
     public void Matar(IPlayerMurderEvent e)
     {
-        if (e.Victim != null) Get(e.Game).Corpos[e.Victim.PlayerId] = (e.Victim, e.Victim.NetworkTransform.Position, DateTime.UtcNow);
+        if (e.Victim != null)
+            Get(e.Game).Corpos.AddOrUpdate(e.Victim.PlayerId, (e.Victim, e.Victim.NetworkTransform.Position, DateTime.UtcNow), (_, _) => (e.Victim, e.Victim.NetworkTransform.Position, DateTime.UtcNow));
     }
 
     [EventListener]
@@ -91,7 +94,7 @@ public class Jogo : IEventListener
         var p = e.ClientPlayer.Character;
         var s = Get(e.Game);
         if (p == null || p.PlayerInfo.IsDead || s.Papeis.GetValueOrDefault(p.PlayerId) != "Cronofago" || s.CronoCts != null) return;
-        var alvo = e.Game.ClientPlayer.Character!s.Select(x => x.Character).Where(c => c != null && !c.PlayerInfo.IsDead && !c.PlayerInfo.IsImpostor)
+        var alvo = e.Game.Players.Select(x => x.Character).Where(c => c != null && !c.PlayerInfo.IsDead && !c.PlayerInfo.IsImpostor)
             .OrderBy(c => Vector2.Distance(p.NetworkTransform.Position, c!.NetworkTransform.Position)).FirstOrDefault();
         if (alvo == null || Vector2.Distance(p.NetworkTransform.Position, alvo.NetworkTransform.Position) > 3f) return;
         s.CronoCts = new CancellationTokenSource();
@@ -130,7 +133,7 @@ public class Jogo : IEventListener
         if (!s.Reuniao1)
         {
             s.Reuniao1 = true;
-            foreach (var p in e.Game.ClientPlayer.Character!s.Where(x => x.Character?.PlayerInfo.IsImpostor == true))
+            foreach (var p in e.Game.Players.Where(x => x.Character?.PlayerInfo.IsImpostor == true))
                 await p.Character!.SendChatAsync("Chat secreto /i [msg] liberado!");
         }
     }
@@ -139,8 +142,8 @@ public class Jogo : IEventListener
     public async ValueTask Fim(IGameEndedEvent e)
     {
         if (!_salas.TryRemove(e.Game.Code.Code, out var s)) return;
-        var msg = "=== DEUSEFIEL | BR ===\n" + string.Join("\n", e.Game.ClientPlayer.Character!s.Where(x => x.Character != null).Select(x => $"{x.Character!.PlayerInfo.PlayerName}: {s.Papeis.GetValueOrDefault(x.Character.PlayerId, "Tripulante")}"));
-        foreach (var p in e.Game.ClientPlayer.Character!s.Where(x => x.Character != null)) await p.Character!.SendChatAsync(msg);
+        var msg = "=== DEUSEFIEL | BR ===\n" + string.Join("\n", e.Game.Players.Where(x => x.Character != null).Select(x => $"{x.Character!.PlayerInfo.PlayerName}: {s.Papeis.GetValueOrDefault(x.Character.PlayerId, "Tripulante")}"));
+        foreach (var p in e.Game.Players.Where(x => x.Character != null)) await p.Character!.SendChatAsync(msg);
     }
 
     [EventListener]
@@ -150,30 +153,30 @@ public class Jogo : IEventListener
         if (p == null || !e.Message.StartsWith("/")) return;
         e.IsCancelled = true;
         var sp = e.Message.Trim().Split(' ', 2);
-        var cmd = sp[0].ToLower();
-        var arg = sp.Length > 1 ? sp[1].Trim() : "";
+        var cmd = sp.First().ToLower();
+        var arg = sp.Length > 1 ? sp.Last().Trim() : "";
         var s = Get(e.Game);
 
         if (cmd == "/help") await EnviarBoasVindas(p);
         else if (cmd == "/myrole") await p.SendChatAsync($"Sua função: {s.Papeis.GetValueOrDefault(p.PlayerId, "Tripulante")}");
         else if (cmd == "/roles") await p.SendChatAsync("Médico: pega corpo (<25s), cura 4s na MedBay (2x).\nCronófago: entra no Vent perto de alguém p/ relógio de 18s.");
         else if (cmd == "/settings") await p.SendChatAsync("DEUSEFIEL | BR · Clássico · 100 Players · Médico 25s/4s · Crono 18s");
-        else if (cmd == "/players") await p.SendChatAsync(string.Join("\n", e.Game.ClientPlayer.Character!s.Where(x => x.Character != null).Select(x => $"ID {x.Character!.PlayerId}: {x.Character.PlayerInfo.PlayerName}")));
+        else if (cmd == "/players") await p.SendChatAsync(string.Join("\n", e.Game.Players.Where(x => x.Character != null).Select(x => $"ID {x.Character!.PlayerId}: {x.Character.PlayerInfo.PlayerName}")));
         else if (cmd == "/rename" && arg != "") await p.SetNameAsync(arg);
         else if (cmd == "/color")
         {
-            var cores = new Dictionary<string, ColorType> { ["vermelho"]=ColorType.Red, ["azul"]=ColorType.Blue, ["verde"]=ColorType.Green, ["rosa"]=ColorType.Pink, ["laranja"]=ColorType.Orange, ["amarelo"]=ColorType.Yellow, ["preto"]=ColorType.Black, ["branco"]=ColorType.White, ["roxo"]=ColorType.Purple, ["marrom"]=ColorType.Brown, ["ciano"]=ColorType.Cyan, ["lima"]=ColorType.Lime };
+            var cores = new Dictionary<string, ColorType> { { "vermelho", ColorType.Red }, { "azul", ColorType.Blue }, { "verde", ColorType.Green }, { "rosa", ColorType.Pink }, { "laranja", ColorType.Orange }, { "amarelo", ColorType.Yellow }, { "preto", ColorType.Black }, { "branco", ColorType.White }, { "roxo", ColorType.Purple }, { "marrom", ColorType.Brown }, { "ciano", ColorType.Cyan }, { "lima", ColorType.Lime } };
             if (cores.TryGetValue(arg.ToLower(), out var c)) await p.SetColorAsync(c);
             else await p.SendChatAsync("Cores: vermelho, azul, verde, rosa, laranja, amarelo, preto, branco, roxo, marrom, ciano, lima");
         }
         else if ((cmd == "/kick" || cmd == "/ban") && e.ClientPlayer.IsHost)
         {
-            var alvo = byte.TryParse(arg, out var id) ? e.Game.ClientPlayer.Character!s.FirstOrDefault(x => x.Character?.PlayerId == id) : e.Game.ClientPlayer.Character!s.FirstOrDefault(x => x.Character?.PlayerInfo.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase) == true);
+            var alvo = byte.TryParse(arg, out var id) ? e.Game.Players.FirstOrDefault(x => x.Character?.PlayerId == id) : e.Game.Players.FirstOrDefault(x => x.Character?.PlayerInfo.PlayerName.Equals(arg, StringComparison.OrdinalIgnoreCase) == true);
             if (alvo != null && alvo != e.ClientPlayer) await alvo.KickAsync();
         }
         else if (cmd == "/i" && p.PlayerInfo.IsImpostor && s.Reuniao1 && arg != "")
         {
-            foreach (var d in e.Game.ClientPlayer.Character!s.Where(x => x.Character != null && (x.Character.PlayerInfo.IsImpostor || x.Character.PlayerInfo.IsDead)))
+            foreach (var d in e.Game.Players.Where(x => x.Character != null && (x.Character.PlayerInfo.IsImpostor || x.Character.PlayerInfo.IsDead)))
                 await d.Character!.SendChatAsync($"[IMP] {p.PlayerInfo.PlayerName}: {arg}");
         }
     }

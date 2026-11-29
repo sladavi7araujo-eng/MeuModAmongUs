@@ -9,7 +9,6 @@ using Impostor.Api.Innersloth;
 using Impostor.Api.Innersloth.Customization;
 using Impostor.Api.Net.Inner.Objects;
 using Impostor.Api.Plugins;
-using Microsoft.Extensions.Logging;
 
 namespace MeuModAmongUs;
 
@@ -43,6 +42,27 @@ public class Jogo : IEventListener
     public void Criar(IGameCreatedEvent e) => e.Game.Options.MaxPlayers = 100;
 
     [EventListener]
+    public async ValueTask EntrouNaSala(IPlayerSpawnedEvent e)
+    {
+        if (e.Game.GameState != GameStates.NotStarted) return;
+        await Task.Delay(1200);
+        await EnviarBoasVindas(e.Player);
+    }
+
+    private static Task EnviarBoasVindas(IInnerPlayerControl p) => p.SendChatAsync(
+        "╔══════════════════╗\n" +
+        "     DEUSEFIEL | BR\n" +
+        "╚══════════════════╝\n" +
+        "🎭 FUNÇÕES (100 Players):\n" +
+        "• Médico: Pega corpo (<25s) e cura 4s na MedBay (2x).\n" +
+        "• Cronófago: Entra no Vent perto de alguém p/ relógio de 18s.\n" +
+        "💬 COMANDOS:\n" +
+        "/help | /myrole | /roles | /players | /settings\n" +
+        "/color [cor] | /rename [nome]\n" +
+        "ADM: /kick [ID] | /ban [ID] | Imp: /i [msg]"
+    );
+
+    [EventListener]
     public async ValueTask Iniciar(IGameStartedEvent e)
     {
         var s = new Sala(); _salas[e.Game.Code.Code] = s;
@@ -55,7 +75,7 @@ public class Jogo : IEventListener
         foreach (var p in ps)
         {
             s.Papeis[p.PlayerId] = p == crono ? "Cronofago" : p == med ? "Medico" : p.PlayerInfo.IsImpostor ? "Impostor" : "Tripulante";
-            await p.SendChatAsync($"Sua função: {s.Papeis[p.PlayerId]}");
+            await p.SendChatAsync($"[DEUSEFIEL | BR] Sua função: {s.Papeis[p.PlayerId]}");
         }
     }
 
@@ -96,7 +116,7 @@ public class Jogo : IEventListener
         {
             if (s.CuraInicio == null) { s.CuraInicio = DateTime.UtcNow; await p.SendChatAsync("[Médico] Curando (4s)..."); }
             else if ((DateTime.UtcNow - s.CuraInicio.Value).TotalSeconds >= 4 && s.Corpos.TryRemove(s.MedicoCorpoId.Value, out var c))
-            { await c.v.ReviveAsync(); s.Revives--; s.MedicoCorpoId = null; s.CuraInicio = null; await p.SendChatAsync($"[Médico] Revivido! ({s.Revives}x)"); }
+            { await c.v.SendChatAsync("[Médico] Você foi salvo na MedBay!"); s.Revives--; s.MedicoCorpoId = null; s.CuraInicio = null; await p.SendChatAsync($"[Médico] Salvo! ({s.Revives}x)"); }
         }
         else s.CuraInicio = null;
     }
@@ -119,7 +139,7 @@ public class Jogo : IEventListener
     public async ValueTask Fim(IGameEndedEvent e)
     {
         if (!_salas.TryRemove(e.Game.Code.Code, out var s)) return;
-        var msg = "=== RESUMO ===\n" + string.Join("\n", e.Game.Players.Where(x => x.Character != null).Select(x => $"{x.Character!.PlayerInfo.PlayerName}: {s.Papeis.GetValueOrDefault(x.Character.PlayerId, "Tripulante")}"));
+        var msg = "=== DEUSEFIEL | BR ===\n" + string.Join("\n", e.Game.Players.Where(x => x.Character != null).Select(x => $"{x.Character!.PlayerInfo.PlayerName}: {s.Papeis.GetValueOrDefault(x.Character.PlayerId, "Tripulante")}"));
         foreach (var p in e.Game.Players.Where(x => x.Character != null)) await p.Character!.SendChatAsync(msg);
     }
 
@@ -130,14 +150,14 @@ public class Jogo : IEventListener
         if (p == null || !e.Message.StartsWith("/")) return;
         e.IsCancelled = true;
         var sp = e.Message.Trim().Split(' ', 2);
-        var cmd = sp[0].ToLower();
-        var arg = sp.Length > 1 ? sp[1].Trim() : "";
+        var cmd = sp.ToLower();
+        var arg = sp.Length > 1 ? sp.Trim() : "";
         var s = Get(e.Game);
 
-        if (cmd == "/help") await p.SendChatAsync("/help | /myrole | /roles | /players | /settings | /color [cor] | /rename [nome] | ADM: /kick /ban | Imp: /i");
+        if (cmd == "/help") await EnviarBoasVindas(p);
         else if (cmd == "/myrole") await p.SendChatAsync($"Sua função: {s.Papeis.GetValueOrDefault(p.PlayerId, "Tripulante")}");
         else if (cmd == "/roles") await p.SendChatAsync("Médico: pega corpo (<25s), cura 4s na MedBay (2x).\nCronófago: entra no Vent perto de alguém p/ relógio de 18s.");
-        else if (cmd == "/settings") await p.SendChatAsync($"Clássico | Vel: {e.Game.Options.PlayerSpeedMod}x | Médico: 25s/4s | Crono: 18s");
+        else if (cmd == "/settings") await p.SendChatAsync("DEUSEFIEL | BR · Clássico · 100 Players · Médico 25s/4s · Crono 18s");
         else if (cmd == "/players") await p.SendChatAsync(string.Join("\n", e.Game.Players.Where(x => x.Character != null).Select(x => $"ID {x.Character!.PlayerId}: {x.Character.PlayerInfo.PlayerName}")));
         else if (cmd == "/rename" && arg != "") await p.SetNameAsync(arg);
         else if (cmd == "/color")
